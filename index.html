@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hangar e Árvore Tecnológica</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Arial,Helvetica,sans-serif;color:#e6e0c8;background:radial-gradient(ellipse at top,#25303a,#0b0f13) fixed;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 20px;background:rgba(0,0,0,.6);border-bottom:1px solid #3b3424}
+.brand{font-weight:bold;letter-spacing:2px;color:#d9b35f;font-size:15px}
+nav button{background:none;border:none;color:#bfb394;font-size:13px;letter-spacing:1px;padding:18px 16px;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:#f0d58a;border-bottom-color:#d9b35f}
+.cur{font-size:13px;color:#bfb394}.cur b{color:#f0d58a}
+.page{display:none;height:calc(100vh - 56px);position:relative}
+.page.on{display:block}
+#tree-page.on{display:flex}
+
+/* hangar */
+.preview{position:absolute;left:0;right:0;top:0;bottom:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.pname{font-size:52px;font-weight:bold;letter-spacing:1px;text-shadow:0 2px 12px #000}
+.psub{font-size:16px;color:#bfb394;margin-top:8px}
+.pbox{margin-top:24px;padding:14px 22px;border:1px solid #4a4130;background:rgba(0,0,0,.45);font-size:14px;line-height:1.8}
+.btn{margin-top:18px;padding:10px 20px;font-size:14px;background:#4b5a2a;color:#f0f0e0;border:1px solid #9bb06a;cursor:pointer}
+.btn.off{background:#3a3424;border-color:#7d6a3a}
+.carousel{position:absolute;left:0;right:0;bottom:0;height:150px;display:flex;gap:10px;overflow-x:auto;padding:14px 20px;background:rgba(0,0,0,.7);border-top:1px solid #3b3424}
+.cc{flex:0 0 150px;padding:10px;border:1px solid #4a4130;background:#1b1f22;cursor:pointer;font-size:13px;text-align:center}
+.cc.sel{border-color:#d9b35f;background:#2a2820}
+.cc small{display:block;color:#8e8670;margin-top:4px}
+
+/* árvore */
+#tree-page{gap:0}
+.treewrap{flex:1;overflow:auto;position:relative;padding:0}
+#tree{position:relative}
+.thead{position:absolute;top:0;width:130px;text-align:center;font-weight:bold;color:#d9b35f;padding:6px 0;background:rgba(0,0,0,.6);border-bottom:1px solid #3b3424;position:sticky}
+.nlabel{position:absolute;left:8px;width:112px;font-size:13px;color:#bfb394;font-weight:bold}
+.sep{position:absolute;left:0;right:0;height:1px;background:#3b3424}
+.node{position:absolute;padding:6px 8px;background:#1b1f22;border:1px solid;cursor:pointer;font-size:12px;overflow:hidden;white-space:nowrap}
+.node b{display:block;font-size:13px}
+.node small{color:#8e8670}
+.node.own{background:#2a2820;box-shadow:0 0 0 1px #d9b35f}
+.node.sel{outline:2px solid #f0d58a;outline-offset:2px}
+#side{width:260px;padding:18px;background:rgba(0,0,0,.6);border-left:1px solid #3b3424;overflow:auto}
+#side h2{margin:0 0 8px;color:#f0d58a;font-size:20px}
+#side p{font-size:13px;line-height:1.7;color:#cfc8a8;margin:4px 0}
+
+/* batalha */
+.battle-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.battle-top h2{margin:0;color:#f0d58a;font-size:20px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:20px;overflow:auto;height:calc(100% - 60px)}
+.team h3{margin:0;padding:8px 12px;font-size:14px;letter-spacing:1px}
+table{width:100%;border-collapse:collapse;font-size:13px;background:rgba(0,0,0,.45)}
+th{text-align:left;padding:7px 10px;color:#8e8670;font-weight:normal;border-bottom:1px solid #3b3424}
+td{padding:7px 10px;border-bottom:1px solid #22201a;white-space:nowrap}
+tr.me td{background:rgba(217,179,95,.18);color:#fff3c4;font-weight:bold}
+.bar{height:12px;background:rgba(0,0,0,.55);border:1px solid #111;margin-top:6px}
+.bar>div{height:100%;width:100%;background:#7bc043;transition:width .2s}
+.fui{position:fixed;pointer-events:none}
+.btn.off{background:#3a3424;border-color:#7d6a3a}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">BATALHA BLINDADA</div>
+  <nav>
+    <button data-tab="hangar" class="on">HANGAR</button>
+    <button data-tab="tree">ÁRVORE TECNOLÓGICA</button>
+    <button data-tab="battle">BATALHA</button>
+  </nav>
+  <div class="cur">Créditos <b>1 250 000</b></div>
+</header>
+
+<section id="hangar" class="page on">
+  <div class="preview">
+    <div class="pname" id="pName"></div>
+    <div class="psub" id="pSub"></div>
+    <div class="pbox" id="pInfo"></div>
+    <button class="btn" id="hOwn"></button>
+  </div>
+  <div class="carousel" id="carousel"></div>
+</section>
+
+<section id="tree-page" class="page">
+  <div class="treewrap"><div id="tree"></div></div>
+  <aside id="side"></aside>
+</section>
+
+<section id="battle" class="page">
+  <div class="battle-top">
+    <h2 id="battleTitle">Campo de batalha: Rio Vermelho</h2>
+    <button class="btn" id="newBattle" style="margin:0">ENTRAR NA BATALHA</button>
+  </div>
+  <div class="teams" id="teams"></div>
+</section>
+
+<div id="field" style="display:none;position:fixed;inset:0;background:#000;z-index:20">
+  <canvas id="cross" style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1"></canvas>
+  <div class="fui" id="fmsg" style="left:50%;top:18%;transform:translateX(-50%);font-size:18px;font-weight:bold;text-shadow:0 0 6px #000;white-space:nowrap;z-index:1"></div>
+  <div class="fui" style="left:20px;top:20px;font-size:14px;text-shadow:0 0 4px #000;z-index:1">Azul: <span id="fBlue"></span> · Vermelha: <span id="fRed"></span></div>
+  <div class="fui" style="left:20px;bottom:20px;width:260px;text-shadow:0 0 4px #000;z-index:1"><span id="fTank"></span> · Casco <span id="hpt"></span><div class="bar"><div id="hpb"></div></div></div>
+  <div class="fui" style="left:50%;bottom:20px;transform:translateX(-50%);width:260px;text-align:center;z-index:1">Recarga<div class="bar"><div id="rlb" style="background:#c9a33b"></div></div></div>
+  <div class="fui" style="right:20px;bottom:20px;font-size:12px;color:#bfb394;z-index:1">TAB: placar · Botão direito ou C: modo sniper · Esc: pausa</div>
+  <canvas id="mini" width="200" height="200" style="position:fixed;right:20px;top:20px;width:200px;height:200px;border:1px solid #333;border-radius:4px;background:#000;z-index:1;pointer-events:none"></canvas>
+  <div class="fui" id="stats" style="right:20px;top:236px;width:230px;font-size:13px;line-height:1.7;background:rgba(0,0,0,.45);padding:8px 10px;text-shadow:0 0 4px #000;z-index:1"></div>
+  <div id="zoomv" style="position:fixed;inset:0;background:radial-gradient(circle,transparent 34%,rgba(0,0,0,.94) 35%);display:none;pointer-events:none;z-index:1"></div>
+  <div id="board" style="display:none;position:fixed;left:40px;right:40px;top:40px;bottom:40px;background:rgba(0,0,0,.88);overflow:auto;padding:20px;z-index:4"></div>
+  <div id="panel" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;flex-direction:column;text-align:center;z-index:5">
+    <h1 id="pTitle" style="color:#f0d58a;letter-spacing:3px;margin:0 0 10px"></h1>
+    <p id="pText" style="color:#cfc8a8;font-size:15px"></p>
+    <div id="pBtns"></div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const TYPE_NAME = { LT: 'Leve', MT: 'Médio', HT: 'Pesado', TD: 'Destruidor', SPG: 'Artilharia' };
+const TYPE_COL = { LT: '#7fb06a', MT: '#c9a94e', HT: '#a0604a', TD: '#5f86ad', SPG: '#8b78b0' };
+const NAT = [
+  { id: 'ussr', name: 'URSS', flag: '🇷🇺' },
+  { id: 'de', name: 'Alemanha', flag: '🇩🇪' },
+  { id: 'us', name: 'EUA', flag: '🇺🇸' },
+  { id: 'uk', name: 'Reino Unido', flag: '🇬🇧' },
+  { id: 'fr', name: 'França', flag: '🇫🇷' },
+  { id: 'jp', name: 'Japão', flag: '🇯🇵' }
+];
+const NAT_BY = Object.fromEntries(NAT.map(n => [n.id, n]));
+const NI = Object.fromEntries(NAT.map((n, i) => [n.id, i]));
+
+// id, nome, nação, tier, tipo, linha na árvore (0-2), pré-requisito
+// Lista inicial aproximada: edite aqui para ajustar tanques, tiers e ligações.
+const RAW = [
+  ['ussr_t26', 'T-26', 'ussr', 2, 'LT', 0, null],
+  ['ussr_bt7', 'BT-7', 'ussr', 3, 'LT', 0, 'ussr_t26'],
+  ['ussr_t34', 'T-34', 'ussr', 5, 'MT', 0, 'ussr_bt7'],
+  ['ussr_t44', 'T-44', 'ussr', 7, 'MT', 0, 'ussr_t34'],
+  ['ussr_is7', 'IS-7', 'ussr', 10, 'HT', 0, 'ussr_t44'],
+  ['ussr_kv1', 'KV-1', 'ussr', 5, 'HT', 1, null],
+  ['ussr_kv2', 'KV-2', 'ussr', 6, 'HT', 1, 'ussr_kv1'],
+  ['ussr_is2', 'IS-2', 'ussr', 7, 'HT', 1, 'ussr_kv2'],
+  ['ussr_is3', 'IS-3', 'ussr', 8, 'HT', 1, 'ussr_is2'],
+  ['ussr_su100', 'SU-100', 'ussr', 6, 'TD', 2, 'ussr_t34'],
+
+  ['de_pz1', 'Panzer I', 'de', 1, 'LT', 0, null],
+  ['de_pz2', 'Panzer II', 'de', 2, 'LT', 0, 'de_pz1'],
+  ['de_pz3', 'Panzer III', 'de', 4, 'MT', 0, 'de_pz2'],
+  ['de_pz4', 'Panzer IV', 'de', 4, 'MT', 1, 'de_pz2'],
+  ['de_panther', 'Panther', 'de', 7, 'MT', 1, 'de_pz4'],
+  ['de_jpz4', 'Jagdpanzer IV', 'de', 5, 'TD', 2, 'de_pz4'],
+  ['de_tiger1', 'Tiger I', 'de', 6, 'HT', 2, 'de_pz3'],
+  ['de_tiger2', 'Tiger II', 'de', 8, 'HT', 2, 'de_tiger1'],
+  ['de_e100', 'E-100', 'de', 10, 'HT', 2, 'de_tiger2'],
+
+  ['us_m3', 'M3 Stuart', 'us', 2, 'LT', 0, null],
+  ['us_m5', 'M5 Stuart', 'us', 3, 'LT', 0, 'us_m3'],
+  ['us_m4', 'M4 Sherman', 'us', 5, 'MT', 0, 'us_m5'],
+  ['us_m26', 'M26 Pershing', 'us', 7, 'MT', 0, 'us_m4'],
+  ['us_m103', 'M103', 'us', 8, 'HT', 0, 'us_m26'],
+  ['us_m10', 'M10 Wolverine', 'us', 5, 'TD', 1, 'us_m4'],
+  ['us_m18', 'M18 Hellcat', 'us', 6, 'TD', 1, 'us_m10'],
+  ['us_t29', 'T29', 'us', 5, 'HT', 2, null],
+  ['us_t32', 'T32', 'us', 6, 'HT', 2, 'us_t29'],
+
+  ['uk_vickers', 'Vickers Mk.E', 'uk', 2, 'LT', 0, null],
+  ['uk_cromwell', 'Cromwell', 'uk', 6, 'MT', 0, 'uk_vickers'],
+  ['uk_comet', 'Comet', 'uk', 7, 'MT', 0, 'uk_cromwell'],
+  ['uk_churchill', 'Churchill VII', 'uk', 6, 'HT', 1, null],
+  ['uk_conqueror', 'Conqueror', 'uk', 10, 'HT', 1, 'uk_churchill'],
+
+  ['fr_h35', 'H35', 'fr', 2, 'LT', 0, null],
+  ['fr_amx13', 'AMX 13 90', 'fr', 6, 'MT', 0, 'fr_h35'],
+  ['fr_amx50b', 'AMX 50B', 'fr', 10, 'MT', 0, 'fr_amx13'],
+  ['fr_charb1', 'Char B1', 'fr', 5, 'HT', 1, null],
+  ['fr_lorraine', 'Lorraine 155', 'fr', 6, 'SPG', 2, null],
+
+  ['jp_hago', 'Ha-Go', 'jp', 2, 'LT', 0, null],
+  ['jp_chihan', 'Chi-Ha', 'jp', 5, 'MT', 0, 'jp_hago'],
+  ['jp_type5', 'Type 5 Chi-Ri', 'jp', 7, 'HT', 0, 'jp_chihan'],
+  ['jp_type61', 'Type 61', 'jp', 9, 'MT', 1, 'jp_chihan']
+];
+const TANKS = RAW.map(([id, name, nation, tier, type, row, prev]) => ({ id, name, nation, tier, type, row, prev }));
+const byId = Object.fromEntries(TANKS.map(t => [t.id, t]));
+
+/* ---------- posse (salva no navegador) ---------- */
+const KEY = 'batalha_owned_v1';
+let owned;
+try {
+  const saved = localStorage.getItem(KEY);
+  owned = new Set(saved ? JSON.parse(saved) : ['ussr_kv2', 'ussr_t34', 'de_tiger1', 'us_m4', 'uk_cromwell']);
+} catch (e) {
+  owned = new Set(['ussr_kv2', 'ussr_t34', 'de_tiger1', 'us_m4', 'uk_cromwell']);
+}
+function saveOwned() { try { localStorage.setItem(KEY, JSON.stringify([...owned])); } catch (e) {} }
+function toggleOwn(id) {
+  if (owned.has(id)) owned.delete(id); else owned.add(id);
+  saveOwned();
+  renderAll();
+}
+
+let sel = [...owned][0] || TANKS[0].id;
+function select(id) { sel = id; renderAll(); }
+
+/* ---------- hangar ---------- */
+function renderHangar() {
+  const list = TANKS.filter(t => owned.has(t.id)).sort((a, b) => a.tier - b.tier);
+  $('carousel').innerHTML = list.length
+    ? list.map(t => `<div class="cc ${t.id === sel ? 'sel' : ''}" data-id="${t.id}">
+        <div style="color:${TYPE_COL[t.type]}">${ROM[t.tier]} · ${t.type}</div>
+        <div>${t.name}</div><small>${NAT_BY[t.nation].flag} ${NAT_BY[t.nation].name}</small></div>`).join('')
+    : '<div style="padding:20px">Nenhum tanque marcado. Use a Árvore Tecnológica para marcar os seus.</div>';
+  const t = byId[sel];
+  if (!t) return;
+  $('pName').textContent = t.name;
+  $('pName').style.color = TYPE_COL[t.type];
+  $('pSub').textContent = `${NAT_BY[t.nation].flag} ${NAT_BY[t.nation].name}`;
+  $('pInfo').innerHTML = `Nível ${ROM[t.tier]} · ${TYPE_NAME[t.type]}<br>${owned.has(t.id) ? 'Tanque no seu hangar' : 'Tanque não possuído'}`;
+  $('hOwn').textContent = owned.has(t.id) ? 'Remover do hangar' : 'Adicionar ao hangar';
+  $('hOwn').className = 'btn' + (owned.has(t.id) ? ' off' : '');
+  $('hOwn').onclick = () => toggleOwn(t.id);
+}
+$('carousel').addEventListener('click', e => {
+  const c = e.target.closest('.cc');
+  if (c) select(c.dataset.id);
+});
+
+/* ---------- árvore tecnológica ---------- */
+const LW = 120, CW = 130, RH = 64, PAD = 8, NH = 3 * RH + 40, TOP = 34, NW = CW - 16, NHT = RH - 12;
+function pos(t) { return [LW + (t.tier - 1) * CW + PAD, NI[t.nation] * NH + TOP + t.row * RH]; }
+
+function renderTree() {
+  const W = LW + 10 * CW + 20, H = NAT.length * NH + 10;
+  let svg = `<svg width="${W}" height="${H}" style="position:absolute;left:0;top:0;pointer-events:none">`;
+  for (const t of TANKS) {
+    if (!t.prev) continue;
+    const p = byId[t.prev];
+    const [x1, y1] = pos(p), [x2, y2] = pos(t);
+    const ax = x1 + NW, ay = y1 + NHT / 2, bx = x2, by = y2 + NHT / 2, mx = (ax + bx) / 2;
+    const lit = owned.has(t.id) && owned.has(p.id);
+    svg += `<path d="M${ax} ${ay} C${mx} ${ay} ${mx} ${by} ${bx} ${by}" fill="none" stroke="${lit ? '#d9b35f' : '#4a4a40'}" stroke-width="2"/>`;
+  }
+  svg += '</svg>';
+
+  let html = '';
+  for (let t = 1; t <= 10; t++) html += `<div class="thead" style="left:${LW + (t - 1) * CW}px">${ROM[t]}</div>`;
+  NAT.forEach((n, i) => {
+    html += `<div class="nlabel" style="top:${i * NH + TOP + 6}px">${n.flag} ${n.name}</div>`;
+    if (i > 0) html += `<div class="sep" style="top:${i * NH + 4}px"></div>`;
+  });
+  for (const t of TANKS) {
+    const [x, y] = pos(t);
+    html += `<div class="node ${owned.has(t.id) ? 'own' : ''} ${t.id === sel ? 'sel' : ''}" data-id="${t.id}"
+      style="left:${x}px;top:${y}px;width:${NW}px;height:${NHT}px;border-color:${TYPE_COL[t.type]}">
+      <b>${t.name}</b><small>${ROM[t.tier]} · ${TYPE_NAME[t.type]}</small></div>`;
+  }
+  const tree = $('tree');
+  tree.style.width = W + 'px';
+  tree.style.height = H + 'px';
+  tree.innerHTML = svg + html;
+}
+$('tree').addEventListener('click', e => {
+  const n = e.target.closest('.node');
+  if (n) select(n.dataset.id);
+});
+
+function renderSide() {
+  const t = byId[sel];
+  if (!t) return;
+  const prev = t.prev ? byId[t.prev].name : 'Nenhum (tanque inicial)';
+  $('side').innerHTML = `
+    <h2 style="color:${TYPE_COL[t.type]}">${t.name}</h2>
+    <p>${NAT_BY[t.nation].flag} ${NAT_BY[t.nation].name}</p>
+    <p>Nível ${ROM[t.tier]} · ${TYPE_NAME[t.type]}</p>
+    <p>Pré-requisito: ${prev}</p>
+    <p>${owned.has(t.id) ? 'Está no seu hangar.' : 'Ainda não está no seu hangar.'}</p>
+    <button class="btn ${owned.has(t.id) ? 'off' : ''}" id="sOwn">${owned.has(t.id) ? 'Remover do hangar' : 'Marcar como possuído'}</button>
+    <p style="margin-top:14px;color:#8e8670;font-size:12px">Ligações e tiers são aproximados. Clique em um tanque para ver detalhes.</p>`;
+  $('sOwn').onclick = () => toggleOwn(t.id);
+}
+
+/* ---------- batalha ---------- */
+const NICK = ['Sniper_BR', 'Tankeiro99', 'KV_Lenda', 'PzKampf', 'ZuluAlfa', 'Sherman_Pro', 'JapaFight', 'ViscondeXX',
+  'Mortar7', 'Blindado_RJ', 'Cavaleiro_SC', 'Tanquista_V', 'Obus_Final', 'Lince_Azul', 'Trovão_44'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+
+function renderBattleOld() {
+  const pl = byId[sel] || TANKS[0];
+  const pool = TANKS.filter(t => Math.abs(t.tier - pl.tier) <= 2);
+  const nicks = shuffle(NICK);
+  const teams = [['Equipe Azul', '#3d6ea8'], ['Equipe Vermelha', '#a84545']];
+  let html = '';
+  teams.forEach(([name, col], ti) => {
+    let rows = '';
+    for (let i = 0; i < 7; i++) {
+      const isMe = ti === 0 && i === 0;
+      const t = isMe ? pl : pick(pool);
+      const nick = isMe ? 'Você' : nicks[ti * 7 + i];
+      const pts = isMe ? Math.floor(rnd(900, 2600)) : Math.floor(rnd(300, 2400));
+      const dmg = Math.floor(pts * rnd(1.4, 2.6));
+      const kills = Math.floor(rnd(0, 4));
+      rows += `<tr class="${isMe ? 'me' : ''}">
+        <td>${NAT_BY[t.nation].flag} ${nick}</td><td>${t.name}</td><td>${ROM[t.tier]}</td>
+        <td>${pts}</td><td>${dmg}</td><td>${kills}</td></tr>`;
+    }
+    html += `<div class="team"><h3 style="background:${col}">${name}</h3>
+      <table><tr><th>Jogador</th><th>Tanque</th><th>Nível</th><th>Pontos</th><th>Dano</th><th>Abates</th></tr>${rows}</table></div>`;
+  });
+  $('teams').innerHTML = html;
+}
+function rnd(a, b) { return a + Math.random() * (b - a); }
+$('newBattle').onclick = startBattle;
+
+/* ---------- batalha 3D ---------- */
+const G = 9.81, SKY = 0xa9b8c4;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+const HP_T = { LT: 600, MT: 900, HT: 1300, TD: 800, SPG: 700 };
+const SPD_T = { LT: 18, MT: 14, HT: 9, TD: 11, SPG: 8 };
+const PAL_BLUE = ['#4f5f3a', '#37452a', '#6c6a4a', '#2a3121'];
+const PAL_RED = ['#6a6248', '#4a4a2e', '#7b6f52', '#2e2c1d'];
+const field = $('field'), cv2 = $('cross'), cx2 = cv2.getContext('2d');
+const puffGeo = new THREE.IcosahedronGeometry(1, 1);
+const debGeo = new THREE.TetrahedronGeometry(0.25, 0);
+let renderer = null, scene = null, camera = null, sun = null, clock = null, loopOn = false;
+let P = null, E = [], shells = [], parts = [], running = false, locked = false, battleOver = false, resultSaved = false;
+let zoomOn = false, shake = 0, hitFlash = 0, msgT = 0, lastResult = null;
+const keys = {}, camShake = new THREE.Vector3();
+
+const RIVER = x => 120 * Math.sin(x * 0.006);
+function H(x, z) {
+  const base = 7 * Math.sin(x * 0.009 + 1.3) * Math.cos(z * 0.011) + 3.5 * Math.sin(x * 0.027 + z * 0.019)
+    + 1.6 * Math.cos(z * 0.07 - x * 0.045) + 0.6 * Math.sin(x * 0.15) * Math.cos(z * 0.13)
+    + 4 * Math.exp(-((x - 250) ** 2 + (z + 200) ** 2) / 40000);
+  const d = Math.abs(z - RIVER(x)), f = Math.min(1, d / 16), bank = f * f * (3 - 2 * f);
+  return -3 + (base + 3) * bank;
+}
+
+function camo(pal) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+  const g = cv.getContext('2d');
+  g.fillStyle = pal[0]; g.fillRect(0, 0, 512, 512);
+  for (let k = 0; k < 70; k++) {
+    g.fillStyle = pal[1 + k % (pal.length - 1)]; g.globalAlpha = rnd(0.5, 0.9);
+    const cx = rnd(0, 512), cy = rnd(0, 512);
+    g.beginPath();
+    for (let a = 0; a < 10; a++) {
+      const r = rnd(25, 70), an = a / 10 * Math.PI * 2;
+      const px = cx + Math.cos(an) * r * 1.3, py = cy + Math.sin(an) * r * 0.7;
+      if (a) g.lineTo(px, py); else g.moveTo(px, py);
+    }
+    g.closePath(); g.fill();
+  }
+  g.globalAlpha = 1;
+  for (let k = 0; k < 5000; k++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.07)';
+    g.fillRect(rnd(0, 512), rnd(0, 512), 2, 2);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.35, 0.35); t.anisotropy = 8;
+  return t;
+}
+
+function buildTank(pal) {
+  const mat = new THREE.MeshStandardMaterial({ map: camo(pal), roughness: 0.82, metalness: 0.15 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1d1b17, roughness: 0.95 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x3a3935, roughness: 0.5, metalness: 0.6 });
+  const root = new THREE.Group();
+  const hs = new THREE.Shape();
+  hs.moveTo(-3.6, 0.25); hs.lineTo(3.4, 0.25); hs.quadraticCurveTo(3.75, 0.28, 3.8, 0.65);
+  hs.lineTo(3.35, 1.0); hs.quadraticCurveTo(2.8, 1.32, 1.6, 1.36); hs.lineTo(-1.4, 1.36);
+  hs.quadraticCurveTo(-3.0, 1.36, -3.5, 1.12); hs.quadraticCurveTo(-3.8, 0.9, -3.6, 0.25);
+  const hg = new THREE.ExtrudeGeometry(hs, { depth: 2.3, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.14, bevelSegments: 4, curveSegments: 16 });
+  hg.translate(0, 0, -1.15); hg.rotateY(Math.PI / 2); hg.translate(0, 0.3, 0);
+  const hull = new THREE.Mesh(hg, mat); hull.castShadow = hull.receiveShadow = true; root.add(hull);
+  const ts = new THREE.Shape();
+  ts.moveTo(-3.0, 0); ts.lineTo(3.0, 0); ts.absarc(3.0, 0.8, 0.8, -Math.PI / 2, Math.PI / 2, false);
+  ts.lineTo(-3.0, 1.6); ts.absarc(-3.0, 0.8, 0.8, Math.PI / 2, Math.PI * 1.5, false);
+  const tgeo = new THREE.ExtrudeGeometry(ts, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 24 });
+  tgeo.translate(0, 0, -0.25); tgeo.rotateY(Math.PI / 2);
+  const wg = new THREE.CylinderGeometry(0.42, 0.42, 0.7, 24); wg.rotateZ(Math.PI / 2);
+  const sg = new THREE.CylinderGeometry(0.5, 0.5, 0.6, 20); sg.rotateZ(Math.PI / 2);
+  for (const sx of [-1.8, 1.8]) {
+    const tr = new THREE.Mesh(tgeo, dark); tr.position.x = sx; tr.castShadow = true; root.add(tr);
+    for (let i = 0; i < 6; i++) { const w = new THREE.Mesh(wg, steel); w.position.set(sx, 0.8, -2.5 + i); root.add(w); }
+    for (const z of [-3.0, 3.0]) { const s = new THREE.Mesh(sg, steel); s.position.set(sx, 0.8, z); root.add(s); }
+  }
+  const tp = [[0, 0], [1.7, 0], [1.9, 0.15], [2.0, 0.5], [2.0, 0.9], [1.85, 1.25], [1.5, 1.55], [1.0, 1.75], [0.5, 1.82], [0, 1.85]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const turret = new THREE.Group(); turret.position.set(0, 1.66, 0); root.add(turret);
+  const tm = new THREE.Mesh(new THREE.LatheGeometry(tp, 64), mat); tm.castShadow = true; turret.add(tm);
+  const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.16, 28), steel);
+  hatch.position.set(-0.6, 1.8, 0.5); turret.add(hatch);
+  const gun = new THREE.Group(); gun.position.set(0, 0.95, -1.9); turret.add(gun);
+  const mantlet = new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 16), mat); mantlet.scale.set(1.25, 0.95, 0.75); gun.add(mantlet);
+  const bg = new THREE.CylinderGeometry(0.15, 0.19, 4.6, 24); bg.rotateX(Math.PI / 2); bg.translate(0, 0, -2.3);
+  const barrel = new THREE.Mesh(bg, steel); barrel.castShadow = true; gun.add(barrel);
+  const mbg = new THREE.CylinderGeometry(0.26, 0.22, 0.7, 24); mbg.rotateX(Math.PI / 2); mbg.translate(0, 0, -4.5);
+  gun.add(new THREE.Mesh(mbg, dark));
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, -5.3); gun.add(muzzle);
+  return { root, turret, gun, muzzle, mat };
+}
+
+function placeTank(s) {
+  const T = s.T;
+  const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), rx = Math.cos(s.yaw), rz = -Math.sin(s.yaw);
+  const hF = H(s.x + fx * 3.2, s.z + fz * 3.2), hB = H(s.x - fx * 3.2, s.z - fz * 3.2);
+  const hR = H(s.x + rx * 1.8, s.z + rz * 1.8), hL = H(s.x - rx * 1.8, s.z - rz * 1.8);
+  T.root.position.set(s.x, H(s.x, s.z) - 0.05, s.z);
+  T.root.rotation.set(Math.atan2(hF - hB, 6.4), s.yaw, Math.atan2(hR - hL, 3.6), 'YXZ');
+  T.turret.rotation.y = s.turretW - s.yaw;
+  T.gun.rotation.x = s.gunP;
+}
+
+function makeState(x, z, yaw, pal, team, tank, nick) {
+  const hp = HP_T[tank.type];
+  const s = {
+    x, z, yaw, turretW: yaw, gunP: 0, speed: 0, hp, maxHp: hp, alive: true, reload: 0, deadT: 0,
+    c: new THREE.Vector3(), team, nick, name: tank.name, tier: tank.tier, flag: NAT_BY[tank.nation].flag,
+    pen: 80 + tank.tier * 15, dmg: 150 + tank.tier * 40, rl: Math.max(2, 6 - tank.tier * 0.3),
+    maxSpd: SPD_T[tank.type], kills: 0, dmgDone: 0, shots: 0, hits: 0, ricochets: 0, taken: 0, T: buildTank(pal)
+  };
+  scene.add(s.T.root);
+  placeTank(s);
+  return s;
+}
+
+function makeWorld() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(SKY);
+  scene.fog = new THREE.Fog(SKY, 250, 1000);
+  camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2500);
+  scene.add(new THREE.HemisphereLight(0xcfe0ee, 0x4a4030, 0.75));
+  sun = new THREE.DirectionalLight(0xffe7c2, 2.4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 1, far: 900 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.5;
+  scene.add(sun, sun.target);
+
+  const tg = new THREE.PlaneGeometry(1400, 1400, 220, 220);
+  tg.rotateX(-Math.PI / 2);
+  const p = tg.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  const grass = new THREE.Color(0x4d5a2b), dry = new THREE.Color(0x8c7b53), rock = new THREE.Color(0x6a655c);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), h = H(x, z);
+    p.setY(i, h);
+    const steep = Math.min(1, Math.hypot(H(x + 1, z) - H(x - 1, z), H(x, z + 1) - H(x, z - 1)) * 3);
+    c.copy(grass).lerp(dry, clamp((h + 6) / 14, 0, 1) * 0.8).lerp(rock, steep * 0.85);
+    c.multiplyScalar(0.88 + 0.12 * Math.sin(x * 0.6 + z * 0.3) * Math.cos(z * 0.8 - x * 0.2));
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  tg.computeVertexNormals();
+  const ground = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const N = 300, wp = [], wi = [];
+  for (let i = 0; i <= N; i++) {
+    const x = -650 + i * (1300 / N), z = RIVER(x);
+    wp.push(x, -1.1, z - 11, x, -1.1, z + 11);
+    if (i < N) { const a = i * 2; wi.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+  wg.setIndex(wi); wg.computeVertexNormals();
+  scene.add(new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x2c5566, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.88, side: THREE.DoubleSide })));
+
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x6e6860, roughness: 0.95, flatShading: true });
+  for (let i = 0; i < 60; i++) {
+    const x = rnd(-550, 550), z = rnd(-550, 550);
+    if (Math.hypot(x, z) < 30) continue;
+    const g = new THREE.IcosahedronGeometry(rnd(1.2, 3.5), 1), q = g.attributes.position;
+    for (let j = 0; j < q.count; j++) { const k = rnd(0.75, 1.2); q.setXYZ(j, q.getX(j) * k, q.getY(j) * k * 0.8, q.getZ(j) * k); }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, rockMat);
+    m.position.set(x, H(x, z) - 0.3, z); m.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3));
+    m.castShadow = m.receiveShadow = true; scene.add(m);
+  }
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 1 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2e4a22, roughness: 0.9, flatShading: true });
+  for (let i = 0; i < 200; i++) {
+    const x = rnd(-580, 580), z = rnd(-580, 580);
+    if (Math.hypot(x, z) < 40 || Math.abs(z - RIVER(x)) < 20) continue;
+    const t = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, rnd(3, 5), 8), barkMat); tr.position.y = 2; t.add(tr);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(1.6, 2.6), 1), leafMat);
+    crown.position.y = rnd(4.5, 5.5); crown.scale.set(1, rnd(1.3, 1.8), 1); t.add(crown);
+    t.position.set(x, H(x, z), z); t.rotation.y = rnd(0, 6);
+    t.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    scene.add(t);
+  }
+}
+
+function puff(pos, o) {
+  const m = new THREE.MeshStandardMaterial({ color: o.color, transparent: true, opacity: o.op, roughness: 1, depthWrite: false, emissive: o.emit || 0x000000, emissiveIntensity: o.ei || 0 });
+  const mesh = new THREE.Mesh(o.geo || puffGeo, m);
+  mesh.position.copy(pos); mesh.scale.setScalar(o.size);
+  mesh.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6));
+  scene.add(mesh);
+  parts.push({ mesh, m, age: 0, life: o.life, v: o.v.clone(), grow: o.grow || 0, op: o.op, grav: o.grav || 0, drag: o.drag ?? 1.5, base: o.size });
+}
+function explode(p, power) {
+  for (let i = 0; i < 10; i++) puff(p.clone(), { color: 0x4d4a44, size: rnd(1, 2), life: rnd(3, 5), op: 0.75, grow: rnd(3, 6) * power, v: new THREE.Vector3(rnd(-2, 2), rnd(3, 6), rnd(-2, 2)), drag: 1 });
+  puff(p, { color: 0xffa040, emit: 0xff7a1a, ei: 2.5, size: 2.5 * power, life: 0.35, op: 0.95, grow: 14 * power, v: new THREE.Vector3(), drag: 0 });
+  for (let i = 0; i < 22; i++) puff(p.clone(), { geo: debGeo, color: 0x3a2c1c, size: rnd(0.5, 1.2), life: rnd(1.5, 3), op: 1, grav: 16, drag: 0.2, v: new THREE.Vector3(rnd(-14, 14), rnd(6, 18), rnd(-14, 14)) });
+  shake = Math.max(shake, 0.6 * power);
+}
+function exhaust() {
+  const bx = P.x + Math.sin(P.yaw) * 3.6, bz = P.z + Math.cos(P.yaw) * 3.6;
+  puff(new THREE.Vector3(bx, H(bx, bz) + 1.4, bz), { color: 0x3e3b35, size: 0.8, life: 2.2, op: 0.35, grow: 2.5, v: new THREE.Vector3(rnd(-0.4, 0.4), rnd(1, 2), rnd(-0.4, 0.4)), drag: 0.8 });
+}
+
+function reds() { return E.filter(e => e.team === 'red' && e.alive); }
+function blues() { return [P, ...E.filter(e => e.team === 'blue')].filter(e => e.alive); }
+function nearest(s) {
+  const list = s.team === 'blue' ? reds() : blues().filter(e => e !== s);
+  let best = null, bd = Infinity;
+  for (const e of list) { const d = Math.hypot(e.x - s.x, e.z - s.z); if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+
+function fire(s) {
+  if (!s.alive || s.reload > 0) return;
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  s.T.muzzle.getWorldPosition(a); s.T.gun.getWorldPosition(b);
+  const d = a.clone().sub(b).normalize();
+  const isP = s === P;
+  let sp = isP ? 0.0012 + Math.abs(s.speed) * 0.0009 : 0.02;
+  if (isP && zoomOn) sp *= 0.1;
+  d.x += rnd(-sp, sp); d.y += rnd(-sp, sp); d.normalize();
+  shells.push({ p: a.clone(), v: d.multiplyScalar(820), owner: s, pen: s.pen, dmg: s.dmg, life: 0 });
+  s.reload = s.rl;
+  puff(a, { color: 0xfff0b0, emit: 0xffd27a, ei: 3, size: 1.2, life: 0.12, op: 1, grow: 2, v: new THREE.Vector3(), drag: 0 });
+  s.shots++;
+  if (isP) shake = Math.max(shake, 0.35);
+}
+
+function msg(t) { $('fmsg').textContent = t; msgT = 2; }
+
+function onHit(t, sh, p) {
+  if (sh.owner === P) hitFlash = 0.35;
+  const d = sh.v.clone().normalize();
+  const fwd = new THREE.Vector3(-Math.sin(t.yaw), 0, -Math.cos(t.yaw));
+  const right = new THREE.Vector3(Math.cos(t.yaw), 0, -Math.sin(t.yaw));
+  const df = d.dot(fwd), dr = d.dot(right);
+  let zone, n, armor;
+  if (df < -0.6) { zone = 'frontal'; n = fwd; armor = 100; }
+  else if (df > 0.6) { zone = 'traseira'; n = fwd.clone().negate(); armor = 45; }
+  else { zone = 'lateral'; n = dr > 0 ? right.clone().negate() : right.clone(); armor = 65; }
+  const eff = armor / Math.max(0.3, Math.abs(d.dot(n)));
+  if (sh.pen >= eff) {
+    t.hp -= sh.dmg; sh.owner.dmgDone += sh.dmg; sh.owner.hits++; if (t === P) P.taken += sh.dmg;
+    explode(p, 0.45);
+    msg(t === P ? `Atingido na ${zone}! -${sh.dmg}` : `PENETRAÇÃO (${zone}) -${sh.dmg}`);
+    if (t.hp <= 0) destroy(t, sh.owner);
+  } else {
+    puff(p, { geo: debGeo, color: 0xffd080, emit: 0xffb040, ei: 2, size: 0.4, life: 0.3, op: 1, v: new THREE.Vector3(rnd(-4, 4), rnd(2, 6), rnd(-4, 4)), grav: 12, drag: 0 });
+    sh.owner.ricochets++;
+    msg(`Ricochete na ${zone} (${Math.round(eff)} mm)`);
+  }
+}
+
+function destroy(t, killer) {
+  t.alive = false; t.hp = 0; t.deadT = 0;
+  explode(t.c.clone(), 2);
+  t.T.mat.map = null; t.T.mat.color.set(0x1c1a17); t.T.mat.needsUpdate = true;
+  t.T.turret.rotation.y += 0.9;
+  if (killer) { killer.kills++; if (killer === P) msg(`ABATE! ${t.name}`); }
+}
+
+function updateShells(dt) {
+  const steps = 14;
+  for (let i = shells.length - 1; i >= 0; i--) {
+    const sh = shells[i];
+    sh.life += dt;
+    let gone = sh.life > 7;
+    const h = dt / steps;
+    const foes = sh.owner.team === 'blue' ? reds() : blues().filter(e => e !== sh.owner);
+    for (let k = 0; k < steps && !gone; k++) {
+      sh.v.y -= G * h;
+      sh.p.addScaledVector(sh.v, h);
+      if (sh.p.y <= H(sh.p.x, sh.p.z)) { explode(sh.p.clone(), 0.8); gone = true; break; }
+      for (const t of foes) {
+        if (!t.alive) continue;
+        t.c.set(t.x, H(t.x, t.z) + 1.5, t.z);
+        if (sh.p.distanceTo(t.c) < 2.8) { onHit(t, sh, sh.p.clone()); gone = true; break; }
+      }
+    }
+    if (gone) shells.splice(i, 1);
+  }
+}
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i];
+    q.age += dt;
+    if (q.age > q.life) { scene.remove(q.mesh); q.m.dispose(); parts.splice(i, 1); continue; }
+    q.v.y -= q.grav * dt;
+    q.v.multiplyScalar(Math.max(0, 1 - q.drag * dt));
+    q.mesh.position.addScaledVector(q.v, dt);
+    const k = q.age / q.life;
+    q.mesh.scale.setScalar(q.base + q.grow * k);
+    q.m.opacity = q.op * (1 - k);
+  }
+}
+
+function updatePlayer(dt) {
+  const thr = (keys.w ? 1 : 0) - (keys.s ? 1 : 0), turn = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+  const tgt = thr > 0 ? P.maxSpd : thr < 0 ? -P.maxSpd * 0.4 : 0;
+  const rate = thr ? 5 : 4;
+  P.speed += clamp(tgt - P.speed, -rate * dt, rate * dt);
+  const tr = Math.min(1.25, 0.55 + Math.abs(P.speed) * 0.05);
+  P.yaw -= turn * tr * dt * (P.speed < -0.3 ? -1 : 1);
+  P.x = clamp(P.x - Math.sin(P.yaw) * P.speed * dt, -580, 580);
+  P.z = clamp(P.z - Math.cos(P.yaw) * P.speed * dt, -580, 580);
+  P.reload = Math.max(0, P.reload - dt);
+  if (Math.abs(P.speed) > 3 && Math.random() < 0.25) exhaust();
+}
+
+function updateAI(e, dt) {
+  const t = nearest(e);
+  if (!t) {
+    e.speed += clamp(-e.speed, -3 * dt, 3 * dt);
+  } else {
+    const dx = t.x - e.x, dz = t.z - e.z, dist = Math.hypot(dx, dz);
+    const want = Math.atan2(-dx, -dz);
+    const dyaw = wrap(want - e.yaw);
+    e.yaw += clamp(dyaw, -0.5 * dt, 0.5 * dt);
+    let tgt = dist > 160 ? e.maxSpd * 0.7 : dist < 90 ? -2 : e.maxSpd * 0.35;
+    if (Math.abs(dyaw) > 1) tgt *= 0.4;
+    e.speed += clamp(tgt - e.speed, -3 * dt, 3 * dt);
+    e.turretW += clamp(wrap(want - e.turretW), -0.9 * dt, 0.9 * dt);
+    e.gunP = clamp(Math.atan2((H(t.x, t.z) + 1.6) - (H(e.x, e.z) + 2.7), dist), -0.14, 0.3);
+    e.reload -= dt;
+    if (e.reload <= 0 && dist < 330 && Math.abs(wrap(want - e.turretW)) < 0.05) fire(e);
+  }
+  e.x = clamp(e.x - Math.sin(e.yaw) * e.speed * dt, -570, 570);
+  e.z = clamp(e.z - Math.cos(e.yaw) * e.speed * dt, -570, 570);
+}
+
+function updateCam(dt) {
+  const aimX = -Math.sin(P.turretW), aimZ = -Math.cos(P.turretW);
+  const back = zoomOn ? 4 : 9;
+  const cx = P.x - aimX * back, cz = P.z - aimZ * back;
+  const cy = Math.max(H(P.x, P.z) + (zoomOn ? 3.2 : 6.5), H(cx, cz) + 1.5);
+  camShake.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(shake * 0.3);
+  camera.position.set(cx, cy, cz).add(camShake);
+  const g = P.gunP;
+  camera.lookAt(camera.position.clone().add(new THREE.Vector3(aimX * Math.cos(g), Math.sin(g), aimZ * Math.cos(g)).multiplyScalar(80)));
+  const tf = zoomOn ? 10 : 60;
+  if (Math.abs(camera.fov - tf) > 0.1) { camera.fov += (tf - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
+  shake *= Math.exp(-dt * 8);
+}
+
+function resizeCross() {
+  cv2.width = innerWidth * devicePixelRatio;
+  cv2.height = innerHeight * devicePixelRatio;
+  cx2.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+function drawCross(size) {
+  const W = innerWidth, Hh = innerHeight, x = W / 2, y = Hh / 2;
+  cx2.clearRect(0, 0, W, Hh);
+  const col = hitFlash > 0 ? '#ff5a4a' : 'rgba(225,255,190,.95)';
+  cx2.strokeStyle = col; cx2.fillStyle = col;
+  cx2.lineWidth = 1.5; cx2.shadowColor = 'rgba(0,0,0,.8)'; cx2.shadowBlur = 3;
+  if (zoomOn) {
+    cx2.beginPath();
+    cx2.moveTo(x - 60, y); cx2.lineTo(x - 8, y); cx2.moveTo(x + 8, y); cx2.lineTo(x + 60, y);
+    cx2.moveTo(x, y - 60); cx2.lineTo(x, y - 8); cx2.moveTo(x, y + 8); cx2.lineTo(x, y + 60);
+    cx2.stroke();
+    for (let i = 1; i <= 4; i++) {
+      [[x + i * 15, y], [x - i * 15, y], [x, y + i * 15], [x, y - i * 15]].forEach(([a, b]) => {
+        cx2.beginPath(); cx2.arc(a, b, 1.6, 0, Math.PI * 2); cx2.fill();
+      });
+    }
+  } else {
+    const r = Math.max(size / 2, 4), gap = 6, len = 12, d = r + gap;
+    cx2.beginPath(); cx2.globalAlpha = 0.55; cx2.arc(x, y, r, 0, Math.PI * 2); cx2.stroke(); cx2.globalAlpha = 1;
+    cx2.beginPath();
+    cx2.moveTo(x - d - len, y); cx2.lineTo(x - d, y);
+    cx2.moveTo(x + d, y); cx2.lineTo(x + d + len, y);
+    cx2.moveTo(x, y - d - len); cx2.lineTo(x, y - d);
+    cx2.moveTo(x, y + d); cx2.lineTo(x, y + d + len);
+    cx2.stroke();
+  }
+  cx2.beginPath(); cx2.arc(x, y, 1.6, 0, Math.PI * 2); cx2.fill();
+  cx2.shadowBlur = 0;
+  if (hitFlash > 0) hitFlash -= 0.05;
+}
+
+function updateHud() {
+  $('hpb').style.width = (Math.max(0, P.hp) / P.maxHp * 100) + '%';
+  $('hpb').style.background = P.hp < P.maxHp * 0.3 ? '#c0392b' : '#7bc043';
+  $('hpt').textContent = Math.max(0, Math.round(P.hp)) + ' / ' + P.maxHp;
+  $('fTank').textContent = P.name;
+  $('rlb').style.width = (100 * (1 - P.reload / P.rl)) + '%';
+  $('fBlue').textContent = blues().length;
+  $('fRed').textContent = reds().length;
+  $('zoomv').style.display = zoomOn && running ? 'block' : 'none';
+  $('stats').innerHTML = statsHTML();
+  const sp = (0.0012 + Math.abs(P.speed) * 0.0009) * (zoomOn ? 0.1 : 1);
+  const f = (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360);
+  drawCross(Math.max(14, 2 * sp * f));
+}
+
+function showPanel(title, text, btns) {
+  $('pTitle').textContent = title;
+  $('pText').textContent = text;
+  $('pText').style.whiteSpace = 'pre-line';
+  const box = $('pBtns');
+  box.innerHTML = '';
+  btns.forEach(([label, fn]) => {
+    const el = document.createElement('button');
+    el.className = 'btn';
+    el.style.margin = '6px';
+    el.textContent = label;
+    el.onclick = () => { $('panel').style.display = 'none'; fn(); };
+    box.appendChild(el);
+  });
+  $('panel').style.display = 'flex';
+}
+
+function buildResult(won) {
+  return { won, rows: [P, ...E].map(s => ({ team: s.team, nick: s.nick, flag: s.flag, name: s.name, tier: ROM[s.tier], kills: s.kills, dmg: s.dmgDone, alive: s.alive })) };
+}
+function teamsHTML(rows) {
+  const teams = [['blue', 'Equipe Azul', '#3d6ea8'], ['red', 'Equipe Vermelha', '#a84545']];
+  return teams.map(([k, name, col]) => {
+    const list = rows.filter(r => r.team === k);
+    return `<div class="team"><h3 style="background:${col}">${name}</h3><table>
+      <tr><th>Jogador</th><th>Tanque</th><th>Nível</th><th>Abates</th><th>Dano</th><th>Situação</th></tr>
+      ${list.map(r => `<tr class="${r.nick === 'Você' ? 'me' : ''}"><td>${r.flag} ${r.nick}</td><td>${r.name}</td><td>${r.tier}</td><td>${r.kills}</td><td>${r.dmg}</td><td>${r.alive ? 'Vivo' : 'Destruído'}</td></tr>`).join('')}
+    </table></div>`;
+  }).join('');
+}
+function showBattlePage() {
+  $('battleTitle').textContent = lastResult
+    ? (lastResult.won === true ? 'Última batalha: vitória' : lastResult.won === false ? 'Última batalha: derrota' : 'Última batalha: interrompida')
+    : 'Campo de batalha: Rio Vermelho';
+  $('teams').innerHTML = lastResult ? teamsHTML(lastResult.rows) : '<p style="color:#bfb394">Ainda não houve batalha. Clique em "Entrar na batalha".</p>';
+}
+function toggleBoard() {
+  const b = $('board');
+  if (b.style.display === 'block') { b.style.display = 'none'; return; }
+  b.innerHTML = teamsHTML(buildResult(null).rows);
+  b.style.display = 'block';
+}
+
+function startBattle() {
+  const pl = byId[sel] || TANKS[0];
+  if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.95;
+    field.prepend(renderer.domElement);
+  }
+  renderer.setSize(innerWidth, innerHeight);
+  resizeCross();
+  makeWorld();
+  clock = new THREE.Clock();
+  shells = []; parts = []; battleOver = false; resultSaved = false;
+  zoomOn = false; shake = 0; hitFlash = 0; msgT = 0;
+  const pool = TANKS.filter(t => Math.abs(t.tier - pl.tier) <= 2);
+  const nicks = shuffle(NICK);
+  P = makeState(-90, 0, 0, PAL_BLUE, 'blue', pl, 'Você');
+  E = [];
+  for (let i = 0; i < 3; i++) E.push(makeState(-90 + rnd(-10, 10), 25 + i * 18, -Math.PI / 2, PAL_BLUE, 'blue', pick(pool), nicks[i]));
+  for (let i = 0; i < 6; i++) E.push(makeState(rnd(170, 320), rnd(-170, -60), Math.PI / 2, PAL_RED, 'red', pick(pool), nicks[3 + i]));
+  updateCam(0);
+  $('panel').style.display = 'none';
+  $('board').style.display = 'none';
+  field.style.display = 'block';
+  running = true;
+  renderer.domElement.requestPointerLock();
+  if (!loopOn) { loopOn = true; frame(); }
+}
+
+function resumeBattle() {
+  running = true;
+  renderer.domElement.requestPointerLock();
+}
+function endBattle(won) {
+  if (battleOver) return;
+  battleOver = true; running = false;
+  lastResult = buildResult(won); resultSaved = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  showPanel(won ? 'VITÓRIA' : 'DERROTA', statsText(), [['VOLTAR AO HANGAR', leaveBattle]]);
+}
+function leaveBattle() {
+  running = false; battleOver = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  if (!resultSaved && P) lastResult = buildResult(null);
+  field.style.display = 'none';
+  $('board').style.display = 'none';
+  showBattlePage();
+}
+
+field.addEventListener('mousedown', e => {
+  if (!locked) { if (running) renderer.domElement.requestPointerLock(); return; }
+  if (e.button === 0 && running) fire(P);
+  if (e.button === 2) zoomOn = true;
+});
+field.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('mouseup', e => { if (e.button === 2) zoomOn = false; });
+document.addEventListener('mousemove', e => {
+  if (!locked || !P || !P.alive) return;
+  const sens = zoomOn ? 0.00035 : 0.0022;
+  P.turretW -= e.movementX * sens;
+  P.gunP = clamp(P.gunP - e.movementY * sens, -0.14, 0.3);
+});
+document.addEventListener('keydown', e => {
+  if (field.style.display !== 'block') return;
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === 'Tab') { e.preventDefault(); toggleBoard(); }
+  if (e.key.toLowerCase() === 'c') zoomOn = !zoomOn;
+  if (e.code === 'Space') { e.preventDefault(); if (running) fire(P); }
+});
+document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+document.addEventListener('pointerlockchange', () => {
+  locked = !!document.pointerLockElement;
+  if (!locked && running && !battleOver) {
+    running = false;
+    showPanel('PAUSA', 'Jogo pausado.', [['CONTINUAR', resumeBattle], ['SAIR DA BATALHA', leaveBattle]]);
+  }
+});
+addEventListener('resize', () => {
+  resizeCross();
+  if (renderer) renderer.setSize(innerWidth, innerHeight);
+  if (camera) { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+});
+
+let mapImg = null;
+const MMS = 200, MWS = 1100;
+function buildMap() {
+  const c = document.createElement('canvas'); c.width = c.height = MMS;
+  const g = c.getContext('2d'), id = g.createImageData(MMS, MMS);
+  for (let j = 0; j < MMS; j++) for (let i = 0; i < MMS; i++) {
+    const x = (i / MMS - 0.5) * MWS, z = (j / MMS - 0.5) * MWS, h = H(x, z), d = Math.abs(z - RIVER(x));
+    let r, gg, b;
+    if (d < 12) { r = 40; gg = 85; b = 105; }
+    else {
+      const t = clamp((h + 6) / 16, 0, 1);
+      r = 60 + t * 90; gg = 75 + t * 55; b = 40 + t * 30;
+      const sl = Math.hypot(H(x + 2, z) - H(x - 2, z), H(x, z + 2) - H(x, z - 2));
+      if (sl > 0.8) { r = 110; gg = 105; b = 95; }
+    }
+    const k = (j * MMS + i) * 4;
+    id.data[k] = r; id.data[k + 1] = gg; id.data[k + 2] = b; id.data[k + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  return c;
+}
+function drawMini() {
+  const mc = $('mini');
+  if (!mc) return;
+  const m = mc.getContext('2d');
+  if (!mapImg) mapImg = buildMap();
+  const toMini = (x, z) => [(x / MWS + 0.5) * MMS, (z / MWS + 0.5) * MMS];
+  m.clearRect(0, 0, MMS, MMS);
+  m.drawImage(mapImg, 0, 0);
+  for (const e of E) {
+    const [x, y] = toMini(e.x, e.z);
+    if (!e.alive) {
+      m.strokeStyle = '#888'; m.lineWidth = 1.5;
+      m.beginPath(); m.moveTo(x - 3, y - 3); m.lineTo(x + 3, y + 3); m.moveTo(x + 3, y - 3); m.lineTo(x - 3, y + 3); m.stroke();
+      continue;
+    }
+    m.fillStyle = e.team === 'blue' ? '#4fa3ff' : '#ff4b3a';
+    m.beginPath(); m.arc(x, y, 3.2, 0, Math.PI * 2); m.fill();
+  }
+  const [px, py] = toMini(P.x, P.z);
+  const ta = Math.atan2(-Math.cos(P.turretW), -Math.sin(P.turretW));
+  m.fillStyle = 'rgba(230,255,190,.22)';
+  m.beginPath(); m.moveTo(px, py); m.arc(px, py, 34, ta - 0.45, ta + 0.45); m.closePath(); m.fill();
+  if (P.alive) {
+    const ha = Math.atan2(-Math.cos(P.yaw), -Math.sin(P.yaw));
+    m.save(); m.translate(px, py); m.rotate(ha + Math.PI / 2);
+    m.fillStyle = '#fff'; m.beginPath();
+    m.moveTo(0, -7); m.lineTo(4.5, 5); m.lineTo(0, 2.5); m.lineTo(-4.5, 5); m.closePath(); m.fill();
+    m.restore();
+  }
+  m.fillStyle = 'rgba(0,0,0,.6)'; m.fillRect(4, 4, 96, 16);
+  m.fillStyle = '#e8e6d9'; m.font = '11px Arial';
+  m.fillText('Mapa · ' + MWS + ' m', 8, 16);
+}
+function statsText() {
+  const acc = P.shots ? Math.round(P.hits / P.shots * 100) : 0;
+  return `Dano causado: ${P.dmgDone}\nAbates: ${P.kills}\nTiros: ${P.shots} · Acertos: ${P.hits} (${acc}%)\nRicochetes: ${P.ricochets}\nDano recebido: ${P.taken}`;
+}
+function statsHTML() { return statsText().replace(/\n/g, '<br>'); }
+
+function checkEnd() {
+  if (battleOver) return;
+  if (!P.alive) endBattle(false);
+  else if (!reds().length) endBattle(true);
+}
+
+function frame() {
+  const dt = clock ? Math.min(clock.getDelta(), 0.05) : 0.016;
+  if (running) {
+    updatePlayer(dt);
+    for (const e of E) {
+      if (e.alive) updateAI(e, dt);
+      else e.deadT += dt;
+      placeTank(e);
+    }
+    placeTank(P);
+    updateShells(dt);
+    updateParts(dt);
+    checkEnd();
+    msgT -= dt;
+    if (msgT <= 0) $('fmsg').textContent = '';
+  }
+  updateCam(dt);
+  sun.target.position.set(P.x, 0, P.z);
+  sun.position.set(P.x - 200, 320, P.z + 150);
+  renderer.render(scene, camera);
+  updateHud();
+  drawMini();
+  if (field.style.display === 'block') requestAnimationFrame(frame);
+  else loopOn = false;
+}
+
+/* ---------- abas ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  const page = b.dataset.tab === 'tree' ? 'tree-page' : b.dataset.tab;
+  $(page).classList.add('on');
+  if (b.dataset.tab === 'battle') showBattlePage();
+});
+
+function renderAll() {
+  renderHangar();
+  renderTree();
+  renderSide();
+}
+renderAll();
+</script>
+</body>
+</html>
